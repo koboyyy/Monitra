@@ -417,15 +417,6 @@
                         <TextView style="@style/QuickLabel" android:text="Bayar\nSPP" />
                     </LinearLayout>
 
-                    <LinearLayout android:id="@+id/aksiDonasi" style="@style/QuickItem">
-                        <ImageView
-                            style="@style/QuickIcon"
-                            android:background="@drawable/bg_icon_orange"
-                            android:src="@drawable/ic_donation"
-                            app:tint="@color/gold_dark" />
-                        <TextView style="@style/QuickLabel" android:text="Donasi" />
-                    </LinearLayout>
-
                     <LinearLayout
                         android:id="@+id/aksiRapor"
                         style="@style/QuickItem"

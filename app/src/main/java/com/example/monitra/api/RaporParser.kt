@@ -229,7 +229,7 @@ object RaporParser {
         if (pilarObj != null) {
             val skor = pilarObj.optNullableDoubleAny("skor", "nilai", "score", "persentase") ?: fallbackSkor
             val bobot = pilarObj.optNullableInt("bobot") ?: defaultBobot
-            val ket = pilarObj.optNullableStringAny("keterangan", "catatan", "deskripsi", "ringkasan", "arti")
+            val ket = extractPilarKeterangan(pilarObj)
             val nama = pilarObj.optNullableStringAny("nama", "label") ?: defaultNama
             return RaporPilarDetail(nama = nama, skor = skor, bobot = bobot, keterangan = ket)
         }
@@ -250,6 +250,43 @@ object RaporParser {
             }
         }
         return null
+    }
+
+    private fun extractPilarKeterangan(pilarObj: JSONObject): String? {
+        for (key in listOf("keterangan", "catatan", "deskripsi", "ringkasan", "arti")) {
+            if (!pilarObj.has(key) || pilarObj.isNull(key)) continue
+
+            val value = pilarObj.opt(key)
+            val text = extractReadableText(value)
+            if (!text.isNullOrBlank()) return text
+        }
+        return null
+    }
+
+    private fun extractReadableText(value: Any?): String? {
+        return when (value) {
+            is String -> value.trim().takeIf {
+                it.isNotEmpty() &&
+                    it != "null" &&
+                    !it.startsWith("[") &&
+                    !it.startsWith("{")
+            }
+            is JSONArray -> {
+                (0 until value.length())
+                    .mapNotNull { extractReadableText(value.opt(it)) }
+                    .distinct()
+                    .joinToString("\n")
+                    .takeIf { it.isNotBlank() }
+            }
+            is JSONObject -> {
+                for (key in listOf("ringkasan", "keterangan", "catatan", "deskripsi", "arti", "nama")) {
+                    val text = extractReadableText(value.opt(key))
+                    if (!text.isNullOrBlank()) return text
+                }
+                null
+            }
+            else -> null
+        }
     }
 
     private fun JSONObject.optNullableInt(key: String): Int? {

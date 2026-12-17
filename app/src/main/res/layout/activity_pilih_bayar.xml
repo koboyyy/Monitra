@@ -60,7 +60,6 @@
                 android:layout_marginTop="0dp"
                 android:text="Metode Pembayaran Tagihan" />
 
-            <!-- Bayar penuh -->
             <LinearLayout
                 android:id="@+id/cardPenuh"
                 style="@style/Card"
@@ -99,7 +98,6 @@
                     android:textSize="16sp" />
             </LinearLayout>
 
-            <!-- Bayar cicil -->
             <LinearLayout
                 android:id="@+id/cardCicil"
                 style="@style/Card"
@@ -141,11 +139,10 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
-                android:text="Catatan: Jika cicilan tidak tersedia untuk jenis tagihan tertentu, opsi Bayar Cicil tampil nonaktif dengan keterangan resmi pondok."
+                android:text="Fitur cicilan belum tersedia."
                 android:textColor="@color/text_grey"
                 android:textSize="12sp" />
 
-            <!-- Infak -->
             <LinearLayout
                 style="@style/Card"
                 android:layout_marginTop="20dp"
@@ -163,7 +160,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
-                    android:text="Sempurnakan pembayaran dengan sedekah pembulatan untuk dana pendidikan santri."
+                    android:text="Fitur infak belum tersedia."
                     android:textColor="@color/text_grey"
                     android:textSize="16sp" />
                 <LinearLayout
@@ -182,7 +179,6 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- Rincian -->
             <LinearLayout
                 style="@style/Card"
                 android:layout_marginTop="20dp"
@@ -201,7 +197,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Tagihan SPP"
+                        android:text="Tagihan"
                         android:textColor="@color/text_grey"
                         android:textSize="16sp" />
                     <TextView
@@ -260,7 +256,7 @@
                 android:id="@+id/btnLanjut"
                 style="@style/BtnPrimary"
                 android:layout_marginTop="20dp"
-                android:text="Lanjut ke Pembayaran" />
+                android:text="Lanjut ke QRIS" />
         </LinearLayout>
     </ScrollView>
 </LinearLayout>

@@ -47,16 +47,6 @@
             android:textColor="@color/text_dark"
             android:textSize="24sp"
             android:textStyle="bold" />
-        <TextView
-            android:id="@+id/tvRincian"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_alignParentEnd="true"
-            android:layout_centerVertical="true"
-            android:text="Lihat rincian &gt;"
-            android:textColor="@color/green_primary"
-            android:textSize="13sp"
-            android:textStyle="bold" />
     </RelativeLayout>
 
     <Button

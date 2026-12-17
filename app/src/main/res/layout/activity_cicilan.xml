@@ -34,9 +34,10 @@
                 android:textSize="20sp"
                 android:textStyle="bold" />
             <TextView
+                android:id="@+id/tvSantri"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Daftar Ulang Semester • Ahmad Fauzan"
+                android:text="Jadwal cicilan belum tersedia"
                 android:textColor="@color/text_grey"
                 android:textSize="13sp" />
         </LinearLayout>
@@ -54,7 +55,6 @@
             android:orientation="vertical"
             android:padding="16dp">
 
-            <!-- Progres -->
             <LinearLayout style="@style/Card" android:padding="16dp">
                 <RelativeLayout
                     android:layout_width="match_parent"
@@ -92,7 +92,6 @@
                     android:textSize="16sp" />
             </LinearLayout>
 
-            <!-- Pengingat -->
             <LinearLayout
                 style="@style/Card"
                 android:layout_marginTop="16dp"
@@ -114,7 +113,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="H-7, H-3, H-1 sebelum jatuh tempo"
+                        android:text="Pengingat cicilan belum tersedia"
                         android:textColor="@color/text_grey"
                         android:textSize="13sp" />
                 </LinearLayout>
@@ -122,8 +121,7 @@
                     android:id="@+id/cbPengingat"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:buttonTint="@color/green_primary"
-                    android:checked="true" />
+                    android:buttonTint="@color/green_primary" />
             </LinearLayout>
 
             <TextView style="@style/SectionTitle" android:text="Jadwal Termin" />

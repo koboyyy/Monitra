@@ -53,6 +53,7 @@ dependencies {
     implementation("com.loopj.android:android-async-http:1.4.11")
     implementation("com.squareup.okhttp3:okhttp:4.11.0")
     implementation("com.squareup.okhttp3:logging-interceptor:4.11.0")
+    implementation("com.google.zxing:core:3.5.3")
     implementation("androidx.work:work-runtime-ktx:2.8.1")
 
 }

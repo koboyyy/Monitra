@@ -216,6 +216,20 @@ data class TagihanListResponse(
     val totalSisa: Long = 0L
 )
 
+data class QrisRequest(
+    val id: Int,
+    val reference: String,
+    val tagihanId: Int,
+    val santriId: Int,
+    val jumlah: Long,
+    val status: String,
+    val mode: String,
+    val qrPayload: String,
+    val expiresAt: String?,
+    val paidAt: String?,
+    val pembayaranId: Int?
+)
+
 data class SantriRingkasanDetail(
     val kehadiran: KehadiranRingkasan,
     val pelanggaran: PelanggaranRingkasan,

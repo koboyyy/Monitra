@@ -20,9 +20,10 @@
             android:layout_weight="1"
             android:orientation="vertical">
             <TextView
+                android:id="@+id/tvJudulTagihan"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Tagihan SPP"
+                android:text="Tagihan"
                 android:textColor="@color/text_dark"
                 android:textSize="22sp"
                 android:textStyle="bold" />
@@ -35,21 +36,6 @@
                 android:textSize="13sp" />
         </LinearLayout>
 
-        <TextView
-            android:id="@+id/btnDonasi"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_badge_warn"
-            android:drawableStart="@drawable/ic_donation"
-            android:drawablePadding="6dp"
-            android:drawableTint="@color/brown"
-            android:paddingStart="12dp"
-            android:paddingTop="10dp"
-            android:paddingEnd="14dp"
-            android:paddingBottom="10dp"
-            android:text="Donasi"
-            android:textColor="@color/brown"
-            android:textStyle="bold" />
     </LinearLayout>
 
     <View style="@style/MenuDivider" />
@@ -117,7 +103,10 @@
                     android:textSize="13sp" />
             </LinearLayout>
 
-            <TextView style="@style/SectionTitle" android:text="Daftar Tagihan Bulanan" />
+            <TextView
+                android:id="@+id/tvJudulDaftar"
+                style="@style/SectionTitle"
+                android:text="Daftar Tagihan" />
 
             <LinearLayout
                 android:id="@+id/llTagihan"

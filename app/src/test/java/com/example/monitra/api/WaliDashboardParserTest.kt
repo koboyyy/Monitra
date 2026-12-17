@@ -185,4 +185,26 @@ class WaliDashboardParserTest {
         assertNull(notif.readAt)
         assertTrue(notif.refId == 5)
     }
+
+    @Test
+    fun parseWaliSantriRingkasan_supportsLateReturnAlternateField() {
+        val json = """
+            {
+              "data": {
+                "profil": {"id": 1, "nama": "Ahmad", "status": "aktif"},
+                "ringkasan": {
+                  "perizinan": {
+                    "berjalan": 1,
+                    "izin_aktif": 1,
+                    "izin_terlambat_kembali": 1
+                  }
+                }
+              }
+            }
+        """.trimIndent()
+
+        val result = WaliDashboardParser.parseWaliSantriRingkasan(json)
+
+        assertEquals(1, result.ringkasan.perizinan.terlambatKembali)
+    }
 }

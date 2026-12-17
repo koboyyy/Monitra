@@ -68,10 +68,15 @@ object WaliDashboardParser {
 
         val perizinanObj = ringkasanObj.optJSONObject("perizinan") ?: JSONObject()
         val terbaruObj = perizinanObj.optJSONObject("terbaru")
+        val terlambatKembali = if (perizinanObj.has("terlambat_kembali")) {
+            perizinanObj.optInt("terlambat_kembali", 0)
+        } else {
+            perizinanObj.optInt("izin_terlambat_kembali", 0)
+        }
         val perizinan = PerizinanRingkasan(
             berjalan = perizinanObj.optInt("berjalan", 0),
             izinAktif = perizinanObj.optInt("izin_aktif", 0),
-            terlambatKembali = perizinanObj.optInt("terlambat_kembali", 0),
+            terlambatKembali = terlambatKembali,
             terbaru = terbaruObj?.let { PerizinanTerbaru(status = it.optNullableString("status")) }
         )
 

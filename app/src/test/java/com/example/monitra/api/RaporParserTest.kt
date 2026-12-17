@@ -185,6 +185,30 @@ class RaporParserTest {
     }
 
     @Test
+    fun parseRaporDetail_formatsArrayKeteranganAsReadableText() {
+        val json = """
+            {
+              "data": {
+                "pilar": {
+                  "tahfidz": {
+                    "skor": 92,
+                    "bobot": 20,
+                    "keterangan": [
+                      {"tanggal": "2026-12-21", "ringkasan": "Setoran Pagi lancar"},
+                      {"tanggal": "2026-12-21", "ringkasan": "Murajaah Catatan Pagi"}
+                    ]
+                  }
+                }
+              }
+            }
+        """.trimIndent()
+
+        val detail = RaporParser.parseRaporDetail(json)
+
+        assertEquals("Setoran Pagi lancar\nMurajaah Catatan Pagi", detail.tahfidz.keterangan)
+    }
+
+    @Test
     fun parsePengaturanRapor_extractsFields() {
         val json = """
             {

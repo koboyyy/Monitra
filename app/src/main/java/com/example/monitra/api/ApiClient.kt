@@ -397,6 +397,55 @@ object ApiClient {
         enqueueAuthorizedGet(url, accessToken, TagihanParser::parseList, callback)
     }
 
+    fun createWaliQrisRequest(
+        accessToken: String,
+        santriId: Int,
+        tagihanId: Int,
+        jumlah: Long,
+        idempotencyKey: String,
+        callback: (ApiResult<QrisRequest>) -> Unit
+    ) {
+        val body = JSONObject().put("jumlah", jumlah).toString().toRequestBody(JSON_MEDIA_TYPE)
+        enqueueAuthorizedRequest(
+            method = "POST",
+            url = "$BASE_URL/wali/santri/$santriId/tagihan/$tagihanId/qris",
+            accessToken = accessToken,
+            body = body,
+            parser = QrisParser::parse,
+            callback = callback,
+            idempotencyKey = idempotencyKey
+        )
+    }
+
+    fun getWaliQrisRequest(
+        accessToken: String,
+        santriId: Int,
+        qrisId: Int,
+        callback: (ApiResult<QrisRequest>) -> Unit
+    ) {
+        val url = "$BASE_URL/wali/santri/$santriId/qris/$qrisId"
+        enqueueAuthorizedGet(url, accessToken, QrisParser::parse, callback)
+    }
+
+    fun simulateWaliQrisPayment(
+        accessToken: String,
+        santriId: Int,
+        qrisId: Int,
+        idempotencyKey: String,
+        callback: (ApiResult<QrisRequest>) -> Unit
+    ) {
+        val url = "$BASE_URL/wali/santri/$santriId/qris/$qrisId/simulasi-bayar"
+        enqueueAuthorizedRequest(
+            method = "POST",
+            url = url,
+            accessToken = accessToken,
+            body = ByteArray(0).toRequestBody(null),
+            parser = QrisParser::parse,
+            callback = callback,
+            idempotencyKey = idempotencyKey
+        )
+    }
+
     fun getStaffTagihan(
         accessToken: String,
         santriId: Int? = null,

@@ -153,17 +153,10 @@ class BerandaActivity : AppCompatActivity() {
             startActivity(Intent(this, NotifikasiActivity::class.java))
         }
 
-        mapOf(
-            R.id.boxWarning to "Kehadiran",
-            R.id.aksiDonasi to "Donasi"
-        ).forEach { (id, label) ->
-            findViewById<View>(id).setOnClickListener {
-                Toast.makeText(this, label, Toast.LENGTH_SHORT).show() // TODO: navigasi
-            }
-        }
         findViewById<View>(R.id.aksiSpp).setOnClickListener {
             val santri = santriList.firstOrNull { it.id == selectedSantriId }
             startActivity(Intent(this, TagihanActivity::class.java).apply {
+                putExtra(TagihanActivity.EXTRA_FILTER_SPP, true)
                 santri?.let {
                     putExtra(TagihanActivity.EXTRA_SANTRI_ID, it.id)
                     putExtra(TagihanActivity.EXTRA_SANTRI_NAMA, it.nama)
@@ -451,8 +444,19 @@ class BerandaActivity : AppCompatActivity() {
         if (warningMessage != null) {
             boxWarning.visibility = View.VISIBLE
             tvWarningText.text = warningMessage
+            boxWarning.setOnClickListener {
+                when {
+                    ringkasan.perizinan.terlambatKembali > 0 ->
+                        startActivity(Intent(this, PerizinanActivity::class.java))
+                    ringkasan.pelanggaran.perluPembinaan ->
+                        openRaporWali()
+                    ringkasan.kehadiran.alpa > 0 ->
+                        openRaporWali()
+                }
+            }
         } else {
             boxWarning.visibility = View.GONE
+            boxWarning.setOnClickListener(null)
         }
 
         renderNotifikasi(ringkasan.notifikasiTerbaru.take(3))

@@ -6,9 +6,7 @@ import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.ContextCompat
 import com.example.monitra.api.ApiClient
 import com.example.monitra.api.ApiResult
 import com.example.monitra.api.SessionManager
@@ -24,12 +22,16 @@ class TagihanActivity : AppCompatActivity() {
         const val EXTRA_SANTRI_NAMA = "extra_santri_nama"
         const val EXTRA_SANTRI_KELAS = "extra_santri_kelas"
         const val EXTRA_SANTRI_NIS = "extra_santri_nis"
+        const val EXTRA_FILTER_SPP = "extra_filter_spp"
     }
 
     private lateinit var ll: LinearLayout
     private lateinit var tvKosong: TextView
     private var santriId: Int = -1
     private var santriName = ""
+    private var accessToken: String? = null
+    private var refreshOnResume = false
+    private var filterSppOnly = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -38,9 +40,14 @@ class TagihanActivity : AppCompatActivity() {
         tvKosong = findViewById(R.id.tvKosong)
         santriId = intent.getIntExtra(EXTRA_SANTRI_ID, -1)
         santriName = intent.getStringExtra(EXTRA_SANTRI_NAMA).orEmpty()
+        filterSppOnly = intent.getBooleanExtra(EXTRA_FILTER_SPP, false)
         val kelas = intent.getStringExtra(EXTRA_SANTRI_KELAS).orEmpty()
         val nis = intent.getStringExtra(EXTRA_SANTRI_NIS).orEmpty()
 
+        findViewById<TextView>(R.id.tvJudulTagihan).text =
+            if (filterSppOnly) "Tagihan SPP" else "Tagihan"
+        findViewById<TextView>(R.id.tvJudulDaftar).text =
+            if (filterSppOnly) "Daftar Tagihan SPP" else "Daftar Tagihan"
         findViewById<TextView>(R.id.tvNamaSantri).text =
             listOf(santriName, if (nis.isNotBlank()) "NIS $nis" else "", kelas)
                 .filter { it.isNotBlank() }
@@ -48,10 +55,9 @@ class TagihanActivity : AppCompatActivity() {
                 .ifBlank { "Data santri" }
 
         findViewById<View>(R.id.btnCicilanAktif).setOnClickListener {
-            startActivity(Intent(this, CicilanActivity::class.java))
-        }
-        findViewById<View>(R.id.btnDonasi).setOnClickListener {
-            Toast.makeText(this, "Fitur donasi belum tersedia.", Toast.LENGTH_SHORT).show()
+            startActivity(Intent(this, CicilanActivity::class.java).apply {
+                putExtra(TagihanActivity.EXTRA_SANTRI_NAMA, santriName)
+            })
         }
         findViewById<BottomNavigationView>(R.id.bottomNav).apply {
             selectedItemId = R.id.nav_tagihan
@@ -80,13 +86,22 @@ class TagihanActivity : AppCompatActivity() {
         }
 
         val session = SessionManager(this)
-        val accessToken = session.getAccessToken()
-        if (accessToken.isNullOrBlank()) {
+        val token = session.getAccessToken()
+        if (token.isNullOrBlank()) {
             startActivity(Intent(this, AuthActivity::class.java))
             finish()
             return
         }
-        loadSantri(accessToken)
+        accessToken = token
+        loadSantri(token)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (refreshOnResume) {
+            refreshOnResume = false
+            accessToken?.let(::loadTagihan)
+        }
     }
 
     private fun loadSantri(accessToken: String) {
@@ -131,35 +146,42 @@ class TagihanActivity : AppCompatActivity() {
 
     private fun render(data: List<TagihanItem>) {
         ll.removeAllViews()
-        val unpaid = data.filter { it.status != "lunas" && it.status != "dibatalkan" }
+        val displayedData = if (filterSppOnly) {
+            data.filter { it.jenisTagihanNama?.trim().equals("SPP", ignoreCase = true) }
+        } else {
+            data
+        }
+        val unpaid = displayedData.filter { it.status != "lunas" && it.status != "dibatalkan" }
         val total = unpaid.sumOf { it.sisa }
         findViewById<TextView>(R.id.tvTotal).text = rp(total)
         findViewById<TextView>(R.id.tvRingkasan).text =
             "${unpaid.size} tagihan belum lunas • ${rp(total)}"
 
-        tvKosong.visibility = if (data.isEmpty()) View.VISIBLE else View.GONE
-        tvKosong.text = if (unpaid.isEmpty() && data.isNotEmpty()) "Semua tagihan lunas" else "Belum ada tagihan"
-        data.forEach { tambah(it) }
+        tvKosong.visibility = if (displayedData.isEmpty() || unpaid.isEmpty()) View.VISIBLE else View.GONE
+        tvKosong.text = when {
+            displayedData.isEmpty() && filterSppOnly -> "Belum ada tagihan SPP"
+            displayedData.isEmpty() -> "Belum ada tagihan"
+            else -> "Semua tagihan lunas"
+        }
+        displayedData.forEach { tambah(it) }
     }
 
     private fun tambah(t: TagihanItem) {
         val v = layoutInflater.inflate(R.layout.item_tagihan, ll, false)
         val badge = v.findViewById<TextView>(R.id.tvBadge)
         val btn = v.findViewById<Button>(R.id.btnBayar)
-        val rincian = v.findViewById<View>(R.id.tvRincian)
         val nominal = v.findViewById<TextView>(R.id.tvNominal)
         val title = t.jenisTagihanNama?.takeIf { it.isNotBlank() } ?: "Tagihan"
         val period = t.periode?.let { " • $it" }.orEmpty()
         v.findViewById<TextView>(R.id.tvJudul).text = "$title$period"
         v.findViewById<TextView>(R.id.tvSub).text =
             t.jatuhTempo?.let { "Jatuh tempo: ${formatDate(it)}" } ?: "Belum ada jatuh tempo"
-        nominal.text = rp(if (t.sisa >= 0 && t.status != "lunas") t.sisa else t.nominal)
-        rincian.visibility = View.GONE
+        nominal.text = rp(if (t.sisa > 0) t.sisa else t.nominal)
 
         when (t.status.lowercase(Locale.ROOT)) {
             "lunas" -> badge.badge("Lunas", R.drawable.bg_badge_lunas, R.color.lunas_text, R.drawable.ic_check_circle)
             "dibatalkan" -> badge.badge("Dibatalkan", R.drawable.bg_badge_gray, R.color.text_grey, R.drawable.ic_cancel)
-            "sebagian" -> badge.badge("Cicilan", R.drawable.bg_badge_blue, R.color.blue, R.drawable.ic_sync)
+            "sebagian" -> badge.badge("Dibayar sebagian", R.drawable.bg_badge_blue, R.color.blue, R.drawable.ic_sync)
             else -> {
                 if (isOverdue(t.jatuhTempo)) {
                     badge.badge("Terlambat", R.drawable.bg_badge_red, R.color.error_text, R.drawable.ic_error)
@@ -170,19 +192,20 @@ class TagihanActivity : AppCompatActivity() {
             }
         }
 
-        if (t.status.lowercase(Locale.ROOT) in listOf("lunas", "dibatalkan") ||
-            SessionManager(this).getUser()?.role?.lowercase(Locale.ROOT) == "wali"
-        ) {
+        val isWali = SessionManager(this).getUser()?.role?.lowercase(Locale.ROOT) == "wali"
+        if (!isWali || t.status.lowercase(Locale.ROOT) in listOf("lunas", "dibatalkan") || t.sisa <= 0) {
             btn.visibility = View.GONE
         } else {
-            btn.text = "Bayar"
+            btn.text = "Bayar dengan QRIS"
             btn.setOnClickListener {
-                val i = Intent(this, PilihCaraBayarActivity::class.java)
-                startActivity(
-                    i.putExtra("judul", title)
-                        .putExtra("nominal", t.sisa.coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
-                        .putExtra("tagihan_id", t.id)
-                )
+                refreshOnResume = true
+                startActivity(Intent(this, PilihCaraBayarActivity::class.java).apply {
+                    putExtra(PembayaranActivity.EXTRA_TAGIHAN_ID, t.id)
+                    putExtra(PembayaranActivity.EXTRA_SANTRI_ID, t.santriId.takeIf { it > 0 } ?: santriId)
+                    putExtra(PembayaranActivity.EXTRA_SANTRI_NAMA, santriName)
+                    putExtra(PembayaranActivity.EXTRA_TAGIHAN_JUDUL, title + period)
+                    putExtra(PembayaranActivity.EXTRA_JUMLAH, t.sisa)
+                })
             }
         }
         ll.addView(v)
@@ -194,6 +217,7 @@ class TagihanActivity : AppCompatActivity() {
         tvKosong.text = "Memuat tagihan..."
         tvKosong.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_sync, 0, 0, 0)
         findViewById<TextView>(R.id.tvTotal).text = rp(0L)
+        findViewById<TextView>(R.id.tvRingkasan).text = "Memuat ringkasan tagihan..."
     }
 
     private fun showEmpty(message: String) {
