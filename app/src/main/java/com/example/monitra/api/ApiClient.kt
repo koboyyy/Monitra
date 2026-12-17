@@ -2,6 +2,7 @@ package com.example.monitra.api
 
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import okhttp3.Call
 import okhttp3.Callback
@@ -30,8 +31,21 @@ object ApiClient {
     private const val TAG = "ApiClient"
     // Gunakan 127.0.0.1 dengan `adb reverse tcp:8000 tcp:8000` (berlaku untuk emulator maupun HP fisik via USB)
     private const val BASE_URL = "http://127.0.0.1:8000/api/v1"
+    private const val GET_CACHE_TTL_MS = 60_000L
+    private const val GET_CACHE_MAX_ENTRIES = 100
     private val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
     private val mainHandler = Handler(Looper.getMainLooper())
+    private val cacheLock = Any()
+    private val getResponseCache = LinkedHashMap<GetCacheKey, CachedGet>(16, 0.75f, true)
+    private val inFlightGetRequests = mutableMapOf<GetCacheKey, InFlightGet>()
+    private var getCacheGeneration = 0L
+
+    private data class GetCacheKey(val url: String, val accessToken: String)
+    private data class CachedGet(val value: Any, val expiresAt: Long)
+    private data class InFlightGet(
+        val generation: Long,
+        val callbacks: MutableList<(ApiResult<Any>) -> Unit>
+    )
 
     private val client: OkHttpClient by lazy {
         val logging = HttpLoggingInterceptor { message -> Log.d(TAG, message) }.apply {
@@ -59,6 +73,13 @@ object ApiClient {
     }
 
     private val refreshLock = Any()
+
+    fun clearCache() {
+        synchronized(cacheLock) {
+            getResponseCache.clear()
+            getCacheGeneration++
+        }
+    }
 
     private fun refreshAccessToken(failedAuthorization: String?): String? = synchronized(refreshLock) {
         val currentAccessToken = TokenStore.getAccessToken()
@@ -424,7 +445,14 @@ object ApiClient {
         callback: (ApiResult<QrisRequest>) -> Unit
     ) {
         val url = "$BASE_URL/wali/santri/$santriId/qris/$qrisId"
-        enqueueAuthorizedGet(url, accessToken, QrisParser::parse, callback)
+        enqueueAuthorizedRequest(
+            method = "GET",
+            url = url,
+            accessToken = accessToken,
+            body = null,
+            parser = QrisParser::parse,
+            callback = callback
+        )
     }
 
     fun simulateWaliQrisPayment(
@@ -861,7 +889,80 @@ object ApiClient {
         parser: (String) -> T,
         callback: (ApiResult<T>) -> Unit
     ) {
-        enqueueAuthorizedRequest("GET", url, accessToken, null, parser, callback)
+        val cacheKey = GetCacheKey(url, accessToken)
+        val subscriber: (ApiResult<Any>) -> Unit = { result ->
+            when (result) {
+                is ApiResult.Success -> {
+                    @Suppress("UNCHECKED_CAST")
+                    callback(ApiResult.Success(result.data as T))
+                }
+                is ApiResult.Error -> callback(result)
+            }
+        }
+        var cachedValue: Any? = null
+        var requestGeneration = 0L
+        var shouldStartRequest = false
+        var ownedRequest: InFlightGet? = null
+
+        synchronized(cacheLock) {
+            requestGeneration = getCacheGeneration
+            val cached = getResponseCache[cacheKey]
+            if (cached != null && cached.expiresAt > SystemClock.elapsedRealtime()) {
+                cachedValue = cached.value
+            } else {
+                if (cached != null) getResponseCache.remove(cacheKey)
+                val inFlight = inFlightGetRequests[cacheKey]
+                if (inFlight != null && inFlight.generation == requestGeneration) {
+                    inFlight.callbacks.add(subscriber)
+                } else {
+                    val newRequest = InFlightGet(requestGeneration, mutableListOf(subscriber))
+                    ownedRequest = newRequest
+                    inFlightGetRequests[cacheKey] = newRequest
+                    shouldStartRequest = true
+                }
+            }
+        }
+
+        if (cachedValue != null) {
+            @Suppress("UNCHECKED_CAST")
+            val value = cachedValue as T
+            mainHandler.post { callback(ApiResult.Success(value)) }
+            return
+        }
+        if (!shouldStartRequest) return
+        val request = checkNotNull(ownedRequest)
+        enqueueAuthorizedRequest(
+            method = "GET",
+            url = url,
+            accessToken = accessToken,
+            body = null,
+            parser = parser,
+            callback = { result ->
+                val sharedResult: ApiResult<Any> = when (result) {
+                    is ApiResult.Success -> ApiResult.Success(result.data as Any)
+                    is ApiResult.Error -> result
+                }
+                val subscribers = synchronized(cacheLock) {
+                    if (sharedResult is ApiResult.Success &&
+                        getCacheGeneration == requestGeneration
+                    ) {
+                        getResponseCache[cacheKey] = CachedGet(
+                            sharedResult.data,
+                            SystemClock.elapsedRealtime() + GET_CACHE_TTL_MS
+                        )
+                        while (getResponseCache.size > GET_CACHE_MAX_ENTRIES) {
+                            val oldestKey = getResponseCache.keys.firstOrNull() ?: break
+                            getResponseCache.remove(oldestKey)
+                        }
+                    }
+                    if (inFlightGetRequests[cacheKey] === request) {
+                        inFlightGetRequests.remove(cacheKey)
+                    }
+                    request.callbacks.toList()
+                }
+                subscribers.forEach { it(sharedResult) }
+            }
+        )
     }
 
     private fun <T> enqueueAuthorizedRequest(
@@ -893,8 +994,10 @@ object ApiClient {
                 val responseBodyStr = response.body?.string() ?: ""
                 mainHandler.post {
                     if (response.isSuccessful) {
+                        if (method != "GET") clearCache()
                         try {
-                            callback(ApiResult.Success(parser(responseBodyStr)))
+                            val result = ApiResult.Success(parser(responseBodyStr))
+                            callback(result)
                         } catch (e: Exception) {
                             Log.e(TAG, "Failed parsing response for $url", e)
                             callback(

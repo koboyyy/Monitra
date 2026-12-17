@@ -30,6 +30,7 @@ class SessionManager(context: Context) {
         expiresIn: Int,
         user: UserData
     ) {
+        ApiClient.clearCache()
         prefs.edit().apply {
             putBoolean(KEY_IS_LOGGED_IN, true)
             putInt(KEY_USER_ID, user.id)
@@ -65,6 +66,7 @@ class SessionManager(context: Context) {
     }
 
     fun clearSession() {
+        ApiClient.clearCache()
         prefs.edit().clear().apply()
     }
 }

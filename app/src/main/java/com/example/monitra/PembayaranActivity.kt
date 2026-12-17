@@ -112,7 +112,17 @@ class PembayaranActivity : AppCompatActivity() {
         ApiClient.getWaliQrisRequest(accessToken, santriId, request.id) { result ->
             setStatusActionsEnabled(true)
             when (result) {
-                is ApiResult.Success -> showRequest(result.data)
+                is ApiResult.Success -> {
+                    showRequest(result.data)
+                    val message = when (result.data.status.lowercase(Locale.ROOT)) {
+                        "pending" -> "Status terbaru: masih menunggu pembayaran."
+                        "paid" -> "Pembayaran QRIS berhasil."
+                        "expired" -> "Permintaan QRIS sudah kedaluwarsa."
+                        "failed" -> "Pembayaran QRIS gagal."
+                        else -> "Status pembayaran: ${result.data.status}"
+                    }
+                    Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+                }
                 is ApiResult.Error -> Toast.makeText(this, result.error.message, Toast.LENGTH_LONG).show()
             }
         }

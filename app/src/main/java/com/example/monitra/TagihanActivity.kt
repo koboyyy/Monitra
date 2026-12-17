@@ -64,6 +64,7 @@ class TagihanActivity : AppCompatActivity() {
             setOnItemSelectedListener { item ->
                 when (item.itemId) {
                     R.id.nav_beranda -> {
+                        startActivity(Intent(this@TagihanActivity, BerandaActivity::class.java))
                         finish()
                         true
                     }
