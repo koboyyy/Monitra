@@ -95,6 +95,14 @@ class StreakLencanaActivity : AppCompatActivity() {
                         finish()
                         true
                     }
+                    R.id.nav_tagihan -> {
+                        startActivity(Intent(this@StreakLencanaActivity, TagihanActivity::class.java).apply {
+                            if (santriId > 0) putExtra(TagihanActivity.EXTRA_SANTRI_ID, santriId)
+                            putExtra(TagihanActivity.EXTRA_SANTRI_NAMA, currentSantriNama)
+                        })
+                        finish()
+                        true
+                    }
                     R.id.nav_profil -> {
                         startActivity(Intent(this@StreakLencanaActivity, ProfilActivity::class.java))
                         finish()

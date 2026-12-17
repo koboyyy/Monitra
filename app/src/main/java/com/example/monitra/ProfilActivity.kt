@@ -64,6 +64,11 @@ class ProfilActivity : AppCompatActivity() {
                         finish()
                         true
                     }
+                    R.id.nav_tagihan -> {
+                        startActivity(Intent(this@ProfilActivity, TagihanActivity::class.java))
+                        finish()
+                        true
+                    }
                     R.id.nav_profil -> true
                     else -> true
                 }

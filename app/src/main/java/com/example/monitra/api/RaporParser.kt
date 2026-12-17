@@ -12,7 +12,13 @@ object RaporParser {
 
         for (i in 0 until dataArray.length()) {
             val obj = dataArray.optJSONObject(i) ?: continue
-            items.add(parseRaporItem(obj))
+            val raporObj = obj.optJSONObject("rapor") ?: obj
+            items.add(
+                parseRaporItem(
+                    raporObj,
+                    fallbackParent = obj.takeIf { raporObj !== obj }
+                )
+            )
         }
 
         val metaObj = root.optJSONObject("meta")
@@ -41,38 +47,39 @@ object RaporParser {
             ?: dataObj.optJSONObject("pilar")
             ?: raporObj.optJSONObject("skor_karakter")
             ?: raporObj.optJSONObject("pilar")
+        val skorPilarObj = skorObj?.optJSONObject("pilar") ?: skorObj
 
         val ibadah = parsePilar(
             parent = dataObj,
-            skorObj = skorObj,
+            skorObj = skorPilarObj,
             keys = listOf("ibadah", "ibadah_harian", "pilar_ibadah"),
             defaultNama = "Ibadah Harian",
             defaultBobot = 30,
-            fallbackSkor = item.skorIbadah ?: item.skorKarakter
+            fallbackSkor = item.skorIbadah
         )
         val kehadiran = parsePilar(
             parent = dataObj,
-            skorObj = skorObj,
+            skorObj = skorPilarObj,
             keys = listOf("kehadiran", "hadir", "pilar_kehadiran"),
             defaultNama = "Kehadiran",
             defaultBobot = 25,
-            fallbackSkor = item.skorKehadiran ?: item.skorKarakter
+            fallbackSkor = item.skorKehadiran
         )
         val tahfidz = parsePilar(
             parent = dataObj,
-            skorObj = skorObj,
+            skorObj = skorPilarObj,
             keys = listOf("tahfidz", "quran", "pilar_tahfidz"),
             defaultNama = "Tahfidz",
             defaultBobot = 20,
-            fallbackSkor = item.skorTahfidz ?: item.skorKarakter
+            fallbackSkor = item.skorTahfidz
         )
         val disiplin = parsePilar(
             parent = dataObj,
-            skorObj = skorObj,
+            skorObj = skorPilarObj,
             keys = listOf("kedisiplinan", "disiplin", "pilar_disiplin"),
             defaultNama = "Kedisiplinan",
             defaultBobot = 25,
-            fallbackSkor = item.skorDisiplin ?: item.skorKarakter
+            fallbackSkor = item.skorDisiplin
         )
 
         val ringkasanObj = dataObj.optJSONObject("ringkasan") ?: raporObj.optJSONObject("ringkasan")
@@ -130,8 +137,10 @@ object RaporParser {
         val skorObj = obj.optJSONObject("skor_karakter")
             ?: obj.optJSONObject("pilar")
             ?: fallbackParent?.optJSONObject("skor_karakter")
+        val skorPilarObj = skorObj?.optJSONObject("pilar") ?: skorObj
 
         val santriId = obj.optNullableInt("santri_id")
+            ?: fallbackParent?.optNullableInt("santri_id")
             ?: santriObj?.optNullableInt("id")
             ?: 0
         val santriNama = obj.optNullableStringAny("santri_nama", "nama_santri")
@@ -142,20 +151,30 @@ object RaporParser {
             ?: ""
 
         val skorTotal = obj.optNullableDoubleAny("skor_karakter", "skor_total", "skor_akhir", "skor", "nilai_karakter")
+            ?: fallbackParent?.optNullableDoubleAny("skor_karakter", "skor_total", "skor_akhir", "skor", "nilai_karakter")
             ?: skorObj?.optNullableDoubleAny("total", "skor", "nilai", "rata_rata")
             ?: 0.0
 
         val skorIbadah = obj.optNullableDoubleAny("skor_ibadah", "nilai_ibadah")
+            ?: skorPilarObj?.optNullableDoubleAny("ibadah", "ibadah_harian")
             ?: skorObj?.optNullableDoubleAny("ibadah", "ibadah_harian")
         val skorKehadiran = obj.optNullableDoubleAny("skor_kehadiran", "nilai_kehadiran", "skor_hadir")
+            ?: skorPilarObj?.optNullableDoubleAny("kehadiran", "hadir")
             ?: skorObj?.optNullableDoubleAny("kehadiran", "hadir")
         val skorTahfidz = obj.optNullableDoubleAny("skor_tahfidz", "nilai_tahfidz")
+            ?: skorPilarObj?.optNullableDoubleAny("tahfidz")
             ?: skorObj?.optNullableDoubleAny("tahfidz")
         val skorDisiplin = obj.optNullableDoubleAny("skor_disiplin", "skor_kedisiplinan", "nilai_disiplin")
+            ?: skorPilarObj?.optNullableDoubleAny("kedisiplinan", "disiplin")
             ?: skorObj?.optNullableDoubleAny("kedisiplinan", "disiplin")
 
         return RaporMingguanItem(
-            id = obj.optInt("id", 0),
+            id = fallbackParent?.optNullableInt("id")
+                ?: obj.optNullableInt("id")
+                ?: fallbackParent?.optNullableInt("rapor_id")
+                ?: obj.optNullableInt("rapor_id")
+                ?: fallbackParent?.optNullableInt("id")
+                ?: 0,
             santriId = santriId,
             santriNama = santriNama,
             santriNis = santriNis,
@@ -186,7 +205,7 @@ object RaporParser {
         keys: List<String>,
         defaultNama: String,
         defaultBobot: Int,
-        fallbackSkor: Double
+        fallbackSkor: Double?
     ): RaporPilarDetail {
         var pilarObj: JSONObject? = null
         var directScore: Double? = null

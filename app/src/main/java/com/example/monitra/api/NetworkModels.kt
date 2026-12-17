@@ -260,7 +260,7 @@ data class RaporMingguanItem(
 
 data class RaporPilarDetail(
     val nama: String,
-    val skor: Double,
+    val skor: Double?,
     val bobot: Int? = null,
     val keterangan: String? = null
 )

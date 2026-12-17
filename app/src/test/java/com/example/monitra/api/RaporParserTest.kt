@@ -42,6 +42,67 @@ class RaporParserTest {
     }
 
     @Test
+    fun parseRaporList_prefersDocumentedReportIdFromListItem() {
+        val json = """
+            {
+              "data": [
+                {
+                  "id": 42,
+                  "rapor_id": 900,
+                  "rapor": {
+                    "santri_id": 10,
+                    "periode_selesai": "2026-12-11",
+                    "status": "terkirim",
+                    "skor_karakter": 84.5
+                  }
+                }
+              ]
+            }
+        """.trimIndent()
+
+        val item = RaporParser.parseRaporList(json).data.single()
+
+        assertEquals(42, item.id)
+        assertEquals(10, item.santriId)
+        assertEquals(84.5, item.skorKarakter, 0.01)
+    }
+
+    @Test
+    fun parseRaporList_extractsScoreAndPillarsFromWaliArchiveSnapshot() {
+        val json = """
+            {
+              "data": [
+                {
+                  "id": 42,
+                  "santri": { "id": 10, "nama": "Ahmad Fauzan" },
+                  "status": "terkirim",
+                  "skor_karakter": {
+                    "tersedia": true,
+                    "skor": 92,
+                    "kategori": "Sangat Baik",
+                    "pilar": {
+                      "ibadah_harian": 94,
+                      "kedisiplinan": 90,
+                      "tahfidz": 92,
+                      "kehadiran": 92
+                    }
+                  }
+                }
+              ]
+            }
+        """.trimIndent()
+
+        val item = RaporParser.parseRaporList(json).data.single()
+
+        assertEquals(42, item.id)
+        assertEquals(92.0, item.skorKarakter, 0.01)
+        assertEquals(94.0, item.skorIbadah!!, 0.01)
+        assertEquals(92.0, item.skorKehadiran!!, 0.01)
+        assertEquals(92.0, item.skorTahfidz!!, 0.01)
+        assertEquals(90.0, item.skorDisiplin!!, 0.01)
+    }
+
+    @Test
     fun parseRaporDetail_extractsFourPillars() {
         val json = """
             {
@@ -66,11 +127,61 @@ class RaporParserTest {
 
         val detail = RaporParser.parseRaporDetail(json)
         assertEquals(82.0, detail.rapor.skorKarakter, 0.01)
-        assertEquals(86.0, detail.ibadah.skor, 0.01)
+        assertEquals(86.0, detail.ibadah.skor!!, 0.01)
         assertEquals("Shalat berjamaah rutin.", detail.ibadah.keterangan)
-        assertEquals(84.0, detail.kehadiran.skor, 0.01)
-        assertEquals(78.0, detail.tahfidz.skor, 0.01)
-        assertEquals(76.0, detail.disiplin.skor, 0.01)
+        assertEquals(84.0, detail.kehadiran.skor!!, 0.01)
+        assertEquals(78.0, detail.tahfidz.skor!!, 0.01)
+        assertEquals(76.0, detail.disiplin.skor!!, 0.01)
+    }
+
+    @Test
+    fun parseRaporDetail_extractsPillarsNestedInsideCharacterScore() {
+        val json = """
+            {
+              "data": {
+                "santri": { "id": 10, "nama": "Ahmad Fauzan" },
+                "skor_karakter": {
+                  "tersedia": true,
+                  "skor": 92,
+                  "kategori": "Sangat Baik",
+                  "pilar": {
+                    "ibadah_harian": 94,
+                    "kedisiplinan": 90,
+                    "tahfidz": 92,
+                    "kehadiran": 92
+                  }
+                }
+              }
+            }
+        """.trimIndent()
+
+        val detail = RaporParser.parseRaporDetail(json)
+
+        assertEquals(92.0, detail.rapor.skorKarakter, 0.01)
+        assertEquals(94.0, detail.ibadah.skor!!, 0.01)
+        assertEquals(92.0, detail.kehadiran.skor!!, 0.01)
+        assertEquals(92.0, detail.tahfidz.skor!!, 0.01)
+        assertEquals(90.0, detail.disiplin.skor!!, 0.01)
+    }
+
+    @Test
+    fun parseRaporDetail_doesNotReuseTotalForMissingPillarScores() {
+        val json = """
+            {
+              "data": {
+                "id": 1,
+                "skor_karakter": 82
+              }
+            }
+        """.trimIndent()
+
+        val detail = RaporParser.parseRaporDetail(json)
+
+        assertEquals(82.0, detail.rapor.skorKarakter, 0.01)
+        assertEquals(null, detail.ibadah.skor)
+        assertEquals(null, detail.kehadiran.skor)
+        assertEquals(null, detail.tahfidz.skor)
+        assertEquals(null, detail.disiplin.skor)
     }
 
     @Test

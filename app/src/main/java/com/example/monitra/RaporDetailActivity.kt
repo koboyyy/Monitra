@@ -161,26 +161,30 @@ class RaporDetailActivity : AppCompatActivity() {
         isiPilar(
             R.id.pilarIbadah,
             "${detail.ibadah.nama} (${detail.ibadah.bobot ?: 30}%)",
-            detail.ibadah.skor.toFloat(),
-            detail.ibadah.keterangan ?: "Capaian ibadah harian: ${kategori(detail.ibadah.skor.toFloat())}"
+            detail.ibadah.skor?.toFloat(),
+            detail.ibadah.keterangan ?: detail.ibadah.skor?.toFloat()
+                ?.let { "Capaian ibadah harian: ${kategori(it)}" } ?: "Nilai ibadah harian belum tersedia."
         )
         isiPilar(
             R.id.pilarHadir,
             "${detail.kehadiran.nama} (${detail.kehadiran.bobot ?: 25}%)",
-            detail.kehadiran.skor.toFloat(),
-            detail.kehadiran.keterangan ?: "Capaian kehadiran: ${kategori(detail.kehadiran.skor.toFloat())}"
+            detail.kehadiran.skor?.toFloat(),
+            detail.kehadiran.keterangan ?: detail.kehadiran.skor?.toFloat()
+                ?.let { "Capaian kehadiran: ${kategori(it)}" } ?: "Nilai kehadiran belum tersedia."
         )
         isiPilar(
             R.id.pilarTahfidz,
             "${detail.tahfidz.nama} (${detail.tahfidz.bobot ?: 20}%)",
-            detail.tahfidz.skor.toFloat(),
-            detail.tahfidz.keterangan ?: "Capaian tahfidz: ${kategori(detail.tahfidz.skor.toFloat())}"
+            detail.tahfidz.skor?.toFloat(),
+            detail.tahfidz.keterangan ?: detail.tahfidz.skor?.toFloat()
+                ?.let { "Capaian tahfidz: ${kategori(it)}" } ?: "Nilai tahfidz belum tersedia."
         )
         isiPilar(
             R.id.pilarDisiplin,
             "${detail.disiplin.nama} (${detail.disiplin.bobot ?: 25}%)",
-            detail.disiplin.skor.toFloat(),
-            detail.disiplin.keterangan ?: "Capaian kedisiplinan: ${kategori(detail.disiplin.skor.toFloat())}"
+            detail.disiplin.skor?.toFloat(),
+            detail.disiplin.keterangan ?: detail.disiplin.skor?.toFloat()
+                ?.let { "Capaian kedisiplinan: ${kategori(it)}" } ?: "Nilai kedisiplinan belum tersedia."
         )
     }
 
@@ -268,11 +272,19 @@ class RaporDetailActivity : AppCompatActivity() {
         }
     }
 
-    private fun isiPilar(id: Int, judul: String, nilai: Float, arti: String) {
+    private fun isiPilar(id: Int, judul: String, nilai: Float?, arti: String) {
         val v = findViewById<View>(id)
         v.findViewById<TextView>(R.id.tvJudul).text = judul
         val tvBadge = v.findViewById<TextView>(R.id.tvBadge)
-        tvBadge.text = "${nilai.toInt()} • ${kategori(nilai)}"
+        if (nilai != null) {
+            tvBadge.text = "${nilai.toInt()} • ${kategori(nilai)}"
+        } else {
+            tvBadge.text = "Data belum tersedia"
+            tvBadge.setTextColor(ContextCompat.getColor(this, R.color.text_grey))
+            tvBadge.setBackgroundResource(R.drawable.bg_badge_gray)
+            v.findViewById<TextView>(R.id.tvArti).text = arti
+            return
+        }
         v.findViewById<TextView>(R.id.tvArti).text = arti
 
         val (colorRes, bgRes) = when {

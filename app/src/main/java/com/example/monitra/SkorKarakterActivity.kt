@@ -4,12 +4,10 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.widget.TextView
-import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.example.monitra.api.ApiClient
 import com.example.monitra.api.ApiResult
-import com.example.monitra.api.RaporDetailData
 import com.example.monitra.api.RaporMingguanItem
 import com.example.monitra.api.SessionManager
 import com.google.android.material.bottomnavigation.BottomNavigationView
@@ -82,6 +80,15 @@ class SkorKarakterActivity : AppCompatActivity() {
                         finish()
                         true
                     }
+                    R.id.nav_tagihan -> {
+                        startActivity(Intent(this@SkorKarakterActivity, TagihanActivity::class.java).apply {
+                            if (santriId > 0) putExtra(TagihanActivity.EXTRA_SANTRI_ID, santriId)
+                            putExtra(TagihanActivity.EXTRA_SANTRI_NAMA, santriNama)
+                            putExtra(TagihanActivity.EXTRA_SANTRI_KELAS, santriKelas)
+                        })
+                        finish()
+                        true
+                    }
                     R.id.nav_profil -> {
                         startActivity(Intent(this@SkorKarakterActivity, ProfilActivity::class.java))
                         finish()
@@ -145,16 +152,6 @@ class SkorKarakterActivity : AppCompatActivity() {
 
                     val latest = raporList.first()
                     renderFromItem(latest)
-
-                    ApiClient.getWaliSantriRaporDetail(accessToken, santriId, latest.id) { detailResult ->
-                        when (detailResult) {
-                            is ApiResult.Success -> renderDetail(detailResult.data)
-                            is ApiResult.Error -> {
-                                // Tetap tampilkan ringkasan dari list jika detail gagal dimuat
-                                Toast.makeText(this, detailResult.error.message, Toast.LENGTH_SHORT).show()
-                            }
-                        }
-                    }
                 }
                 is ApiResult.Error -> {
                     if (listResult.error.code == "UNAUTHORIZED" || listResult.error.code == "HTTP_401") {
@@ -180,13 +177,13 @@ class SkorKarakterActivity : AppCompatActivity() {
             tvSub.text = "${item.santriNama} • $kelas"
         }
 
-        val skorPilar = floatArrayOf(
-            (item.skorIbadah ?: item.skorKarakter).toFloat(),
-            (item.skorKehadiran ?: item.skorKarakter).toFloat(),
-            (item.skorTahfidz ?: item.skorKarakter).toFloat(),
-            (item.skorDisiplin ?: item.skorKarakter).toFloat()
+        val skorPilar = arrayOf(
+            item.skorIbadah?.toFloat(),
+            item.skorKehadiran?.toFloat(),
+            item.skorTahfidz?.toFloat(),
+            item.skorDisiplin?.toFloat()
         )
-        radarChart.values = skorPilar
+        radarChart.values = FloatArray(skorPilar.size) { skorPilar[it] ?: 0f }
 
         isi(R.id.pilarIbadah, "Ibadah Harian (30%)", skorPilar[0], "Penilaian ibadah harian mingguan ananda.")
         isi(R.id.pilarHadir, "Kehadiran (25%)", skorPilar[1], "Rekap kehadiran kelas dan kegiatan asrama.")
@@ -195,52 +192,6 @@ class SkorKarakterActivity : AppCompatActivity() {
 
         tvSaranWali.text = item.catatanUstadz?.takeIf { it.isNotBlank() }
             ?: item.pesanPembuka?.takeIf { it.isNotBlank() }
-            ?: "Terus dampingi ananda dengan komunikasi positif setiap pekan."
-    }
-
-    private fun renderDetail(detail: RaporDetailData) {
-        val r = detail.rapor
-        val total = r.skorKarakter.toFloat()
-        tvSkor.text = total.toInt().toString()
-        val labelKategori = r.kategori?.takeIf { it.isNotBlank() } ?: kategori(total)
-        applyBadgeStyle(tvSkorBadge, total, labelKategori)
-
-        val skorPilar = floatArrayOf(
-            detail.ibadah.skor.toFloat(),
-            detail.kehadiran.skor.toFloat(),
-            detail.tahfidz.skor.toFloat(),
-            detail.disiplin.skor.toFloat()
-        )
-        radarChart.values = skorPilar
-
-        isi(
-            R.id.pilarIbadah,
-            pilarTitle(detail.ibadah.nama, detail.ibadah.bobot ?: 30),
-            skorPilar[0],
-            detail.ibadah.keterangan ?: "Capaian ibadah harian pada pekan ini: ${kategori(skorPilar[0])}."
-        )
-        isi(
-            R.id.pilarHadir,
-            pilarTitle(detail.kehadiran.nama, detail.kehadiran.bobot ?: 25),
-            skorPilar[1],
-            detail.kehadiran.keterangan ?: buildKehadiranSummary(detail, skorPilar[1])
-        )
-        isi(
-            R.id.pilarTahfidz,
-            pilarTitle(detail.tahfidz.nama, detail.tahfidz.bobot ?: 20),
-            skorPilar[2],
-            detail.tahfidz.keterangan ?: "Capaian tahfidz pada pekan ini: ${kategori(skorPilar[2])}."
-        )
-        isi(
-            R.id.pilarDisiplin,
-            pilarTitle(detail.disiplin.nama, detail.disiplin.bobot ?: 25),
-            skorPilar[3],
-            detail.disiplin.keterangan ?: buildDisiplinSummary(detail, skorPilar[3])
-        )
-
-        tvSaranWali.text = detail.saranWali?.takeIf { it.isNotBlank() }
-            ?: r.catatanUstadz?.takeIf { it.isNotBlank() }
-            ?: r.pesanPembuka?.takeIf { it.isNotBlank() }
             ?: "Terus dampingi ananda dengan komunikasi positif setiap pekan."
     }
 
@@ -256,35 +207,17 @@ class SkorKarakterActivity : AppCompatActivity() {
         tvSaranWali.text = message
     }
 
-    private fun pilarTitle(nama: String, bobot: Int): String = "$nama ($bobot%)"
-
-    private fun buildKehadiranSummary(detail: RaporDetailData, skor: Float): String {
-        val hadir = detail.ringkasanHadir
-        val izin = detail.ringkasanIzin ?: 0
-        val sakit = detail.ringkasanSakit ?: 0
-        val alpa = detail.ringkasanAlpa ?: 0
-        return if (hadir != null) {
-            "Hadir $hadir sesi, izin $izin, sakit $sakit, alpa $alpa."
-        } else {
-            "Tingkat kehadiran pada pekan ini: ${kategori(skor)}."
-        }
-    }
-
-    private fun buildDisiplinSummary(detail: RaporDetailData, skor: Float): String {
-        val jml = detail.jumlahPelanggaran
-        val poin = detail.totalPoinPelanggaran ?: 0
-        return if (jml != null) {
-            "Tercatat $jml pelanggaran ($poin poin) pada periode ini."
-        } else {
-            "Kedisiplinan pada pekan ini: ${kategori(skor)}."
-        }
-    }
-
-    private fun isi(id: Int, judul: String, nilai: Float, arti: String) {
+    private fun isi(id: Int, judul: String, nilai: Float?, arti: String) {
         val v = findViewById<View>(id)
         v.findViewById<TextView>(R.id.tvJudul).text = judul
         val tvBadge = v.findViewById<TextView>(R.id.tvBadge)
-        applyBadgeStyle(tvBadge, nilai, "${nilai.toInt()} • ${kategori(nilai)}")
+        if (nilai != null) {
+            applyBadgeStyle(tvBadge, nilai, "${nilai.toInt()} • ${kategori(nilai)}")
+        } else {
+            tvBadge.text = "Data belum tersedia"
+            tvBadge.setTextColor(ContextCompat.getColor(this, R.color.text_grey))
+            tvBadge.setBackgroundResource(R.drawable.bg_badge_gray)
+        }
         v.findViewById<TextView>(R.id.tvArti).text = arti
     }
 

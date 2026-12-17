@@ -324,6 +324,11 @@ class PerizinanActivity : AppCompatActivity() {
                         finish()
                         true
                     }
+                    R.id.nav_tagihan -> {
+                        startActivity(Intent(this@PerizinanActivity, TagihanActivity::class.java))
+                        finish()
+                        true
+                    }
                     R.id.nav_perizinan -> true
                     R.id.nav_profil -> {
                         startActivity(Intent(this@PerizinanActivity, ProfilActivity::class.java))
