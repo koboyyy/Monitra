@@ -1,0 +1,129 @@
+@host = http://localhost
+@headToken = {{kepala_pengasuhan_access_token}}
+@ustadzToken = {{ustadz_access_token}}
+@adminToken = {{admin_access_token}}
+@waliToken = {{wali_access_token}}
+@santriId = 1
+@perizinanId = 1
+
+### Daftar perizinan pengurus
+GET {{host}}/api/v1/perizinan?status=menunggu&jenis=pulang&kelas_id=1&santri_id={{santriId}}&dari=2026-12-01&sampai=2026-12-31&page=1&per_page=20
+Authorization: Bearer {{headToken}}
+Accept: application/json
+
+# 200
+# {"data":[],"meta":{"page":1,"per_page":20,"total":0,"counts":{"menunggu":0,"disetujui":0,"ditolak":0,"dibatalkan":0}}}
+
+### Detail dan lampiran
+GET {{host}}/api/v1/perizinan/{{perizinanId}}
+Authorization: Bearer {{ustadzToken}}
+Accept: application/json
+
+GET {{host}}/api/v1/perizinan/{{perizinanId}}/lampiran
+Authorization: Bearer {{headToken}}
+Accept: application/pdf
+
+### Ajukan atas nama wali (admin/kepala/ustadz)
+POST {{host}}/api/v1/perizinan
+Authorization: Bearer {{headToken}}
+Idempotency-Key: fr05-admin-create-1
+Content-Type: application/json
+Accept: application/json
+
+{"santri_id":{{santriId}},"jenis":"pulang","alasan":"Keperluan keluarga","mulai_pada":"2026-12-10 08:00:00","selesai_pada":"2026-12-12 18:00:00"}
+
+# 201
+# {"data":{"id":1,"santri_id":1,"jenis":"pulang","alasan":"Keperluan keluarga","mulai_pada":"2026-12-10T08:00:00+07:00","selesai_pada":"2026-12-12T18:00:00+07:00","status":"menunggu","realisasi":null,"catatan_keputusan":null}}
+
+### Ubah hanya saat menunggu
+PUT {{host}}/api/v1/perizinan/{{perizinanId}}
+Authorization: Bearer {{headToken}}
+Content-Type: application/json
+Accept: application/json
+
+{"alasan":"Keperluan keluarga diperbarui","selesai_pada":"2026-12-13 18:00:00"}
+
+# 200
+# Error 409 IZIN_SUDAH_DIPROSES
+# {"error":{"code":"IZIN_SUDAH_DIPROSES","message":"Perizinan sudah diproses dan tidak dapat diubah.","details":[]}}
+
+### Setuju/tolak
+POST {{host}}/api/v1/perizinan/{{perizinanId}}/setujui
+Authorization: Bearer {{ustadzToken}}
+Content-Type: application/json
+Accept: application/json
+
+{"catatan_keputusan":"Disetujui."}
+
+# 200 — status disetujui, realisasi belum_berangkat
+
+POST {{host}}/api/v1/perizinan/{{perizinanId}}/tolak
+Authorization: Bearer {{headToken}}
+Content-Type: application/json
+Accept: application/json
+
+{"catatan_keputusan":"Jadwal tidak memungkinkan."}
+
+# 422
+# {"error":{"code":"VALIDATION_ERROR","message":"Data yang dikirim tidak valid.","details":[{"field":"catatan_keputusan","message":"Catatan keputusan wajib diisi saat menolak perizinan."}]}}
+
+### Berangkat, kembali, batalkan
+POST {{host}}/api/v1/perizinan/{{perizinanId}}/berangkat
+Authorization: Bearer {{headToken}}
+Accept: application/json
+
+# 200 — status tetap disetujui, realisasi sedang_izin
+
+POST {{host}}/api/v1/perizinan/{{perizinanId}}/kembali
+Authorization: Bearer {{headToken}}
+Content-Type: application/json
+Accept: application/json
+
+{"kembali_aktual":"2026-12-13 18:00:00"}
+
+# 200 — realisasi kembali atau terlambat_kembali; terlambat_menit dihitung, tidak disimpan
+
+POST {{host}}/api/v1/perizinan/{{perizinanId}}/batalkan
+Authorization: Bearer {{headToken}}
+Content-Type: application/json
+Accept: application/json
+
+{"alasan_pembatalan":"Keluarga membatalkan kunjungan."}
+
+# 200
+# Error 409 PENGAJUAN_DIBATALKAN
+
+### Daftar dan CRUD wali untuk anak sendiri
+GET {{host}}/api/v1/wali/santri/{{santriId}}/perizinan?status=menunggu&page=1&per_page=20
+Authorization: Bearer {{waliToken}}
+Accept: application/json
+
+POST {{host}}/api/v1/wali/santri/{{santriId}}/perizinan
+Authorization: Bearer {{waliToken}}
+Idempotency-Key: fr05-wali-create-1
+Content-Type: application/json
+Accept: application/json
+
+{"jenis":"keluar","alasan":"Berobat","mulai_pada":"2026-12-10 08:00:00","selesai_pada":"2026-12-10 18:00:00"}
+
+# 201 — max 5 pengajuan menunggu, tanpa notifikasi aksi wali sendiri
+# Error 422 BATAS_PENGAJUAN
+# {"error":{"code":"BATAS_PENGAJUAN","message":"Maksimal 5 pengajuan perizinan menunggu per santri.","details":[]}}
+
+GET {{host}}/api/v1/wali/santri/{{santriId}}/perizinan/{{perizinanId}}
+Authorization: Bearer {{waliToken}}
+Accept: application/json
+
+PUT {{host}}/api/v1/wali/santri/{{santriId}}/perizinan/{{perizinanId}}
+Authorization: Bearer {{waliToken}}
+Content-Type: application/json
+Accept: application/json
+
+{"alasan":"Berobat ke rumah sakit"}
+
+DELETE {{host}}/api/v1/wali/santri/{{santriId}}/perizinan/{{perizinanId}}
+Authorization: Bearer {{waliToken}}
+Accept: application/json
+
+# 204
+# 404 — santri bukan anak wali atau perizinan dibatalkan/dihapus dari tampilan wali

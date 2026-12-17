@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1032924547136",
+    "project_id": "monitra-49eb5",
+    "storage_bucket": "monitra-49eb5.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1032924547136:android:482d6c8895c7a13bfd37a5",
+        "android_client_info": {
+          "package_name": "com.example.monitra"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBjiF4z10Dtv4f92fp1MiVOrZ8WjCM8_qs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

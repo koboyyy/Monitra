@@ -1,0 +1,60 @@
+<resources>
+    <!-- Sudah ada -->
+    <color name="green_primary">#1F6F54</color>
+    <color name="green_dark">#0B5A40</color>
+    <color name="white">#FFFFFF</color>
+    <color name="white_20">#33FFFFFF</color>
+    <color name="white_80">#CCFFFFFF</color>
+
+    <!-- Tambahan -->
+    <color name="bg_page">#F7F8F5</color>
+    <color name="primary_dark">#00513B</color>
+    <color name="error_bg">#FFEDEB</color>
+    <color name="error_text">#8F0D19</color>
+    <color name="info_bg">#E9F3EC</color>
+    <color name="text_dark">#1B2A35</color>
+    <color name="text_grey">#5F6B73</color>
+    <color name="stroke">#C9CFD2</color>
+
+<!--    ITERASI KE 3 SAAT MEMBUAT TAMPILAN DASHBOARD-->
+    <color name="warn_bg">#FFEDD5</color>
+    <color name="warn_stroke">#F5C98A</color>
+    <color name="warn_text">#6B3F00</color>
+    <color name="gold">#E8A62B</color>
+    <color name="gold_dark">#8A5A00</color>
+    <color name="soft_green">#E3F3EA</color>
+    <color name="soft_orange">#FDE8D3</color>
+
+<!--    Iterasi ke 4 membuat halaman skor-->\
+    <color name="orange">#E8742B</color>
+    <color name="divider">#E3E6E3</color>
+    <color name="notification_stroke">#D9E5DE</color>
+    <color name="notification_blue">#2854D8</color>
+    <color name="notification_blue_bg">#EEF4FF</color>
+    <color name="notification_orange">#9A5100</color>
+    <color name="notification_orange_bg">#FFF0DF</color>
+    <color name="notification_green_bg">#E8F5ED</color>
+    <color name="notification_unread">#23885A</color>
+
+<!--    Iterasi ke 5 profil wali-->
+    <color name="red_logout">#C94141</color>
+
+    <!-- Iterasi ke 7 karna ke 6 langsung di buat ai -->
+    <color name="slate">#516070</color>
+<color name="border_green">#DAE5DE</color>
+<color name="gray_bg">#F0F2ED</color>
+<color name="outline">#A3AEA7</color>
+<color name="warn_bg2">#FFEEDA</color>
+<color name="brown">#614000</color>
+<color name="blue">#1E40AF</color>
+<color name="blue_bg">#EFF6FF</color>
+<color name="lunas_bg">#E6F7EE</color>
+<color name="lunas_text">#005232</color>
+<color name="green_mid">#268158</color>
+<color name="gold_text">#936B26</color>
+<color name="red_stroke">#66CB4141</color>
+<color name="black">#000000</color>
+
+    <!-- Alias agar layout sebelumnya tetap jalan -->
+    <color name="primary">@color/green_primary</color>
+</resources>
